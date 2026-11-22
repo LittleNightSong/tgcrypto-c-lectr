@@ -72,6 +72,9 @@ build-frontend = "uv"
 archs = ['arm64_v8a', 'x86_64']
 skip = "cp312-*"
 
+[tool.cibuildwheel.windows]
+archs = ['AMD64', 'ARM64', 'x86']
+
 [dependency-groups]
 dev = [
     "cibuildwheel[uv]==4.2.0",
