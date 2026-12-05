@@ -1,7 +1,7 @@
 import argparse
 import timeit
 
-import tgcrypto
+import tgcrypto_lectr
 
 
 SIZES = (16, 1024, 1024 * 1024)
@@ -26,7 +26,7 @@ def main():
     args = parser.parse_args()
 
     key = bytes(range(32))
-    print(f"tgcrypto {tgcrypto.__version__}")
+    print(f"tgcrypto_lectr {tgcrypto_lectr.__version__}")
     print("mode,size,legacy_ns,context_ns,context_speedup")
 
     for size in SIZES:
@@ -35,20 +35,20 @@ def main():
         cases = (
             (
                 "CTR",
-                lambda: tgcrypto.ctr256_encrypt(
+                lambda: tgcrypto_lectr.ctr256_encrypt(
                     data, key, bytearray(16), bytearray(1)
                 ),
-                tgcrypto.CTRContext(key, bytes(16)),
+                tgcrypto_lectr.CTRContext(key, bytes(16)),
             ),
             (
                 "IGE",
-                lambda: tgcrypto.ige256_encrypt(data, key, bytes(32)),
-                tgcrypto.IGEContext(key, bytes(32)),
+                lambda: tgcrypto_lectr.ige256_encrypt(data, key, bytes(32)),
+                tgcrypto_lectr.IGEContext(key, bytes(32)),
             ),
             (
                 "CBC",
-                lambda: tgcrypto.cbc256_encrypt(data, key, bytearray(16)),
-                tgcrypto.CBCContext(key, bytes(16)),
+                lambda: tgcrypto_lectr.cbc256_encrypt(data, key, bytearray(16)),
+                tgcrypto_lectr.CBCContext(key, bytes(16)),
             ),
         )
 

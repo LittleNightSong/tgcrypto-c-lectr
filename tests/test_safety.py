@@ -3,7 +3,7 @@
 import os
 import unittest
 
-import tgcrypto
+import tgcrypto_lectr
 
 
 class TestWritableBuffers(unittest.TestCase):
@@ -14,34 +14,37 @@ class TestWritableBuffers(unittest.TestCase):
 
     def test_ctr_rejects_immutable_iv(self):
         with self.assertRaises(BufferError):
-            tgcrypto.ctr256_encrypt(b"0123456789ABCDEF", self.KEY,
-                                    bytes(16), bytearray(1))
+            tgcrypto_lectr.ctr256_encrypt(
+                b"0123456789ABCDEF", self.KEY, bytes(16), bytearray(1)
+            )
 
     def test_ctr_rejects_immutable_state(self):
         with self.assertRaises(BufferError):
-            tgcrypto.ctr256_encrypt(b"0123456789ABCDEF", self.KEY,
-                                    bytearray(16), bytes(1))
+            tgcrypto_lectr.ctr256_encrypt(
+                b"0123456789ABCDEF", self.KEY, bytearray(16), bytes(1)
+            )
 
     def test_ctr_decrypt_rejects_immutable_iv(self):
         with self.assertRaises(BufferError):
-            tgcrypto.ctr256_decrypt(b"0123456789ABCDEF", self.KEY,
-                                    bytes(16), bytearray(1))
+            tgcrypto_lectr.ctr256_decrypt(
+                b"0123456789ABCDEF", self.KEY, bytes(16), bytearray(1)
+            )
 
     def test_cbc_rejects_immutable_iv(self):
         with self.assertRaises(BufferError):
-            tgcrypto.cbc256_encrypt(bytes(16), self.KEY, bytes(16))
+            tgcrypto_lectr.cbc256_encrypt(bytes(16), self.KEY, bytes(16))
 
     def test_cbc_decrypt_rejects_immutable_iv(self):
         with self.assertRaises(BufferError):
-            tgcrypto.cbc256_decrypt(bytes(16), self.KEY, bytes(16))
+            tgcrypto_lectr.cbc256_decrypt(bytes(16), self.KEY, bytes(16))
 
     def test_ige_accepts_immutable_iv(self):
         # IGE copies the IV into local state: read-only input must keep working.
         data = os.urandom(32)
         key = os.urandom(32)
         iv = os.urandom(32)
-        out = tgcrypto.ige256_encrypt(data, key, iv)
-        self.assertEqual(tgcrypto.ige256_decrypt(out, key, iv), data)
+        out = tgcrypto_lectr.ige256_encrypt(data, key, iv)
+        self.assertEqual(tgcrypto_lectr.ige256_decrypt(out, key, iv), data)
 
 
 class TestErrorPathsDoNotLeakBuffers(unittest.TestCase):
@@ -50,24 +53,27 @@ class TestErrorPathsDoNotLeakBuffers(unittest.TestCase):
         # sure the interpreter stays usable (previously leaked buffer locks).
         for _ in range(1000):
             with self.assertRaises(ValueError):
-                tgcrypto.ige256_encrypt(b"", os.urandom(32), os.urandom(32))
+                tgcrypto_lectr.ige256_encrypt(b"", os.urandom(32), os.urandom(32))
             with self.assertRaises(ValueError):
-                tgcrypto.ige256_encrypt(os.urandom(16), os.urandom(31), os.urandom(32))
+                tgcrypto_lectr.ige256_encrypt(os.urandom(16), os.urandom(31), os.urandom(32))
             with self.assertRaises(ValueError):
-                tgcrypto.ctr256_encrypt(b"", os.urandom(32), bytearray(16), bytearray(1))
+                tgcrypto_lectr.ctr256_encrypt(b"", os.urandom(32), bytearray(16), bytearray(1))
             with self.assertRaises(ValueError):
-                tgcrypto.ctr256_encrypt(os.urandom(8), os.urandom(32),
-                                        bytearray(15), bytearray(1))
+                tgcrypto_lectr.ctr256_encrypt(
+                    os.urandom(8), os.urandom(32), bytearray(15), bytearray(1)
+                )
             with self.assertRaises(ValueError):
-                tgcrypto.cbc256_encrypt(bytes(15), os.urandom(32), bytearray(16))
+                tgcrypto_lectr.cbc256_encrypt(bytes(15), os.urandom(32), bytearray(16))
             with self.assertRaises(ValueError):
-                tgcrypto.ctr256_encrypt(os.urandom(8), os.urandom(32),
-                                        bytearray(16), bytes([16]))
+                tgcrypto_lectr.ctr256_encrypt(
+                    os.urandom(8), os.urandom(32), bytearray(16), bytes([16])
+                )
             with self.assertRaises(BufferError):
-                tgcrypto.ctr256_encrypt(os.urandom(8), os.urandom(32),
-                                        bytes(16), bytearray(1))
+                tgcrypto_lectr.ctr256_encrypt(
+                    os.urandom(8), os.urandom(32), bytes(16), bytearray(1)
+                )
             with self.assertRaises(BufferError):
-                tgcrypto.cbc256_encrypt(bytes(16), os.urandom(32), bytes(16))
+                tgcrypto_lectr.cbc256_encrypt(bytes(16), os.urandom(32), bytes(16))
 
 
 class TestStreamingMutation(unittest.TestCase):
@@ -87,7 +93,7 @@ class TestStreamingMutation(unittest.TestCase):
         enc_iv = bytearray(iv0)
         enc_state = bytearray(1)
         got = b"".join(
-            tgcrypto.ctr256_encrypt(data[i:i + 100], key, enc_iv, enc_state)
+            tgcrypto_lectr.ctr256_encrypt(data[i:i + 100], key, enc_iv, enc_state)
             for i in range(0, len(data), 100)
         )
         self.assertEqual(got, expected)
@@ -96,7 +102,7 @@ class TestStreamingMutation(unittest.TestCase):
         dec_iv = bytearray(iv0)
         dec_state = bytearray(1)
         back = b"".join(
-            tgcrypto.ctr256_decrypt(got[i:i + 100], key, dec_iv, dec_state)
+            tgcrypto_lectr.ctr256_decrypt(got[i:i + 100], key, dec_iv, dec_state)
             for i in range(0, len(got), 100)
         )
         self.assertEqual(back, data)
@@ -105,17 +111,17 @@ class TestStreamingMutation(unittest.TestCase):
         key = os.urandom(32)
         data = os.urandom(64)
         iv = bytearray(os.urandom(16))
-        out = tgcrypto.cbc256_encrypt(data, key, iv)
+        out = tgcrypto_lectr.cbc256_encrypt(data, key, iv)
         # CBC leaves the IV holding the last ciphertext block for chaining.
         self.assertEqual(bytes(iv), out[-16:])
         start = bytearray(os.urandom(16))
         dec_iv = bytearray(start)
-        first = tgcrypto.cbc256_encrypt(data[:32], key, dec_iv)
-        second = tgcrypto.cbc256_encrypt(data[32:], key, dec_iv)
-        combined = tgcrypto.cbc256_encrypt(data, key, bytearray(start))
+        first = tgcrypto_lectr.cbc256_encrypt(data[:32], key, dec_iv)
+        second = tgcrypto_lectr.cbc256_encrypt(data[32:], key, dec_iv)
+        combined = tgcrypto_lectr.cbc256_encrypt(data, key, bytearray(start))
         self.assertEqual(first + second, combined)
         self.assertEqual(
-            tgcrypto.cbc256_decrypt(combined, key, bytearray(start)), data)
+            tgcrypto_lectr.cbc256_decrypt(combined, key, bytearray(start)), data)
 
 
 class TestCTRContext(unittest.TestCase):
@@ -126,11 +132,11 @@ class TestCTRContext(unittest.TestCase):
         expected_iv = bytearray(iv)
         expected_state = bytearray(1)
         expected = b"".join(
-            tgcrypto.ctr256_encrypt(data[i:i + 100], key, expected_iv, expected_state)
+            tgcrypto_lectr.ctr256_encrypt(data[i:i + 100], key, expected_iv, expected_state)
             for i in range(0, len(data), 100)
         )
 
-        context = tgcrypto.CTRContext(key, iv)
+        context = tgcrypto_lectr.CTRContext(key, iv)
         actual = b"".join(
             context.update(data[i:i + 100]) for i in range(0, len(data), 100)
         )
@@ -141,22 +147,22 @@ class TestCTRContext(unittest.TestCase):
         key = os.urandom(32)
         iv = os.urandom(16)
         data = os.urandom(257)
-        encrypted = tgcrypto.CTRContext(key, iv, 7).update(data)
-        decrypted = tgcrypto.CTRContext(key, iv, 7).update(encrypted)
+        encrypted = tgcrypto_lectr.CTRContext(key, iv, 7).update(data)
+        decrypted = tgcrypto_lectr.CTRContext(key, iv, 7).update(encrypted)
         self.assertEqual(decrypted, data)
 
     def test_context_rejects_invalid_parameters(self):
         with self.assertRaises(ValueError):
-            tgcrypto.CTRContext(bytes(31), bytes(16))
+            tgcrypto_lectr.CTRContext(bytes(31), bytes(16))
         with self.assertRaises(ValueError):
-            tgcrypto.CTRContext(bytes(32), bytes(15))
+            tgcrypto_lectr.CTRContext(bytes(32), bytes(15))
         with self.assertRaises(ValueError):
-            tgcrypto.CTRContext(bytes(32), bytes(16), 16)
+            tgcrypto_lectr.CTRContext(bytes(32), bytes(16), 16)
         with self.assertRaises(ValueError):
-            tgcrypto.CTRContext(bytes(32), bytes(16), -1)
+            tgcrypto_lectr.CTRContext(bytes(32), bytes(16), -1)
 
     def test_context_rejects_empty_data(self):
-        context = tgcrypto.CTRContext(bytes(32), bytes(16))
+        context = tgcrypto_lectr.CTRContext(bytes(32), bytes(16))
         with self.assertRaises(ValueError):
             context.update(b"")
 
@@ -166,13 +172,13 @@ class TestModeContexts(unittest.TestCase):
         key = os.urandom(32)
         iv = os.urandom(32)
         data = os.urandom(16 * 20)
-        expected = tgcrypto.ige256_encrypt(data, key, iv)
-        actual = tgcrypto.IGEContext(key, iv)
+        expected = tgcrypto_lectr.ige256_encrypt(data, key, iv)
+        actual = tgcrypto_lectr.IGEContext(key, iv)
         encrypted = b"".join(
             actual.update(data[i:i + 32]) for i in range(0, len(data), 32)
         )
         self.assertEqual(encrypted, expected)
-        self.assertEqual(tgcrypto.IGEContext(key, iv, True).update(encrypted), data)
+        self.assertEqual(tgcrypto_lectr.IGEContext(key, iv, True).update(encrypted), data)
 
     def test_cbc_context_matches_chunked_calls(self):
         key = os.urandom(32)
@@ -180,20 +186,20 @@ class TestModeContexts(unittest.TestCase):
         data = os.urandom(16 * 20)
         expected_iv = bytearray(iv)
         expected = b"".join(
-            tgcrypto.cbc256_encrypt(data[i:i + 32], key, expected_iv)
+            tgcrypto_lectr.cbc256_encrypt(data[i:i + 32], key, expected_iv)
             for i in range(0, len(data), 32)
         )
-        actual = tgcrypto.CBCContext(key, iv)
+        actual = tgcrypto_lectr.CBCContext(key, iv)
         encrypted = b"".join(
             actual.update(data[i:i + 32]) for i in range(0, len(data), 32)
         )
         self.assertEqual(encrypted, expected)
-        self.assertEqual(tgcrypto.CBCContext(key, iv, True).update(encrypted), data)
+        self.assertEqual(tgcrypto_lectr.CBCContext(key, iv, True).update(encrypted), data)
 
     def test_block_contexts_reject_unaligned_data(self):
         for context in (
-            tgcrypto.IGEContext(bytes(32), bytes(32)),
-            tgcrypto.CBCContext(bytes(32), bytes(16)),
+            tgcrypto_lectr.IGEContext(bytes(32), bytes(32)),
+            tgcrypto_lectr.CBCContext(bytes(32), bytes(16)),
         ):
             with self.assertRaises(ValueError):
                 context.update(bytes(15))
@@ -234,16 +240,16 @@ class TestIGEKnownAnswer(unittest.TestCase):
         xored1 = bytes(a ^ b for a, b in zip(plaintext[16:], c0))
         c1 = bytes(a ^ b for a, b in zip(ecb.encrypt(xored1), plaintext[:16]))
         ref = c0 + c1
-        self.assertEqual(tgcrypto.ige256_encrypt(plaintext, key, iv), ref)
-        self.assertEqual(tgcrypto.ige256_decrypt(ref, key, iv), plaintext)
+        self.assertEqual(tgcrypto_lectr.ige256_encrypt(plaintext, key, iv), ref)
+        self.assertEqual(tgcrypto_lectr.ige256_decrypt(ref, key, iv), plaintext)
 
     def test_ige_multiblock_diffusion(self):
         key = os.urandom(32)
         iv = os.urandom(32)
         zeros = bytes(64)
-        ct = tgcrypto.ige256_encrypt(zeros, key, iv)
+        ct = tgcrypto_lectr.ige256_encrypt(zeros, key, iv)
         self.assertNotEqual(ct[:16], ct[16:32])
-        self.assertEqual(tgcrypto.ige256_decrypt(ct, key, iv), zeros)
+        self.assertEqual(tgcrypto_lectr.ige256_decrypt(ct, key, iv), zeros)
 
 
 class TestEdgeLengths(unittest.TestCase):
@@ -260,9 +266,9 @@ class TestEdgeLengths(unittest.TestCase):
                 iv0 = os.urandom(16)
                 enc_iv, dec_iv = bytearray(iv0), bytearray(iv0)
                 enc_state, dec_state = bytearray([s]), bytearray([s])
-                ct = tgcrypto.ctr256_encrypt(data, key, enc_iv, enc_state)
+                ct = tgcrypto_lectr.ctr256_encrypt(data, key, enc_iv, enc_state)
                 self.assertEqual(
-                    tgcrypto.ctr256_decrypt(ct, key, dec_iv, dec_state), data)
+                    tgcrypto_lectr.ctr256_decrypt(ct, key, dec_iv, dec_state), data)
 
     def test_ige_cbc_edge_block_counts(self):
         key = os.urandom(32)
@@ -271,20 +277,20 @@ class TestEdgeLengths(unittest.TestCase):
             data = os.urandom(n)
             iv32 = os.urandom(32)
             self.assertEqual(
-                tgcrypto.ige256_decrypt(
-                    tgcrypto.ige256_encrypt(data, key, iv32), key, iv32), data)
+                tgcrypto_lectr.ige256_decrypt(
+                    tgcrypto_lectr.ige256_encrypt(data, key, iv32), key, iv32), data)
             start = os.urandom(16)
-            ct = tgcrypto.cbc256_encrypt(data, key, bytearray(start))
+            ct = tgcrypto_lectr.cbc256_encrypt(data, key, bytearray(start))
             self.assertEqual(
-                tgcrypto.cbc256_decrypt(ct, key, bytearray(start)), data)
+                tgcrypto_lectr.cbc256_decrypt(ct, key, bytearray(start)), data)
 
 
 class TestModuleMetadata(unittest.TestCase):
     def test_version_matches(self):
-        self.assertEqual(tgcrypto.__version__, "1.3.2")
+        self.assertEqual(tgcrypto_lectr.__version__, "2.0.1")
 
     def test_ctr_decrypt_is_own_function(self):
-        self.assertEqual(tgcrypto.ctr256_decrypt.__name__, "ctr256_decrypt")
+        self.assertEqual(tgcrypto_lectr.ctr256_decrypt.__name__, "ctr256_decrypt")
 
 
 if __name__ == "__main__":

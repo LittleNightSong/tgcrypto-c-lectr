@@ -46,7 +46,7 @@ void aes256_decrypt(const uint8_t in[16], uint8_t out[16], const uint32_t expand
  * share of a small encrypt/decrypt call. Clearing 4 bytes per store is
  * roughly 8x cheaper for exactly the same guarantee.
  */
-static inline void tgcrypto_wipe(void *p, size_t n) {
+static inline void tgcrypto_lectr_wipe(void *p, size_t n) {
     volatile uint8_t *v = (volatile uint8_t *) p;
 
     /* Bring the pointer up to a 4-byte boundary (at most 3 bytes). */

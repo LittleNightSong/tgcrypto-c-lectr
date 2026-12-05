@@ -21,7 +21,7 @@
 #include "aes_context.h"
 
 void cbc256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
-        const tgcrypto_aes_context *context, uint8_t iv[16],
+        const tgcrypto_lectr_aes_context *context, uint8_t iv[16],
         uint8_t encrypt) {
     uint8_t nextIv[AES_BLOCK_SIZE];
     uint32_t i, j;
@@ -29,14 +29,14 @@ void cbc256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
     /* The AES-NI path reads the input directly and builds its round keys with
      * AES instructions; the software path below copies in -> out first and
      * needs the table-based expanded key. */
-#if TGCRYPTO_AESNI
+#if TGCRYPTO_LECTR_AESNI
     if (context->use_aesni) {
         __m128i roundKeys[15];
         __m128i ivm, next, t;
 
         /* Round keys are kept as bytes in the context (see aes_context.h) and
          * copied into this naturally aligned local array before use. */
-        tgcrypto_aesni_load_keys(context->roundKeyBytes, roundKeys);
+        tgcrypto_lectr_aesni_load_keys(context->roundKeyBytes, roundKeys);
 
         if (encrypt) {
             ivm = _mm_loadu_si128((const __m128i *) iv);
@@ -44,7 +44,7 @@ void cbc256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
             for (i = 0; i < length; i += AES_BLOCK_SIZE) {
                 t = _mm_loadu_si128((const __m128i *) &in[i]);
                 t = _mm_xor_si128(t, ivm);
-                t = tgcrypto_aesni_encrypt_block(t, roundKeys);
+                t = tgcrypto_lectr_aesni_encrypt_block(t, roundKeys);
                 _mm_storeu_si128((__m128i *) &out[i], t);
                 ivm = t;
             }
@@ -53,7 +53,7 @@ void cbc256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
 
             for (i = 0; i < length; i += AES_BLOCK_SIZE) {
                 next = _mm_loadu_si128((const __m128i *) &in[i]);
-                t = tgcrypto_aesni_decrypt_block(next, roundKeys);
+                t = tgcrypto_lectr_aesni_decrypt_block(next, roundKeys);
                 t = _mm_xor_si128(t, ivm);
                 _mm_storeu_si128((__m128i *) &out[i], t);
                 ivm = next;
@@ -91,14 +91,14 @@ void cbc256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
         }
     }
 
-    tgcrypto_wipe(nextIv, sizeof(nextIv));
+    tgcrypto_lectr_wipe(nextIv, sizeof(nextIv));
 }
 
 void cbc256(const uint8_t in[], uint8_t out[], uint32_t length,
             const uint8_t key[32], uint8_t iv[16], uint8_t encrypt) {
-    tgcrypto_aes_context context;
+    tgcrypto_lectr_aes_context context;
 
-    tgcrypto_aes_context_init(&context, key, (uint8_t) (encrypt ? 0 : 1));
+    tgcrypto_lectr_aes_context_init(&context, key, (uint8_t) (encrypt ? 0 : 1));
     cbc256_ctx(in, out, length, &context, iv, encrypt);
-    tgcrypto_aes_context_wipe(&context);
+    tgcrypto_lectr_aes_context_wipe(&context);
 }

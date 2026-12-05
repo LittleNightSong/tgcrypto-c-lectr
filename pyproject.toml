@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tgcrypto-c-lectr"
-version = "2.0.0"
-description = "Fast AES-256 IGE/CTR/CBC for Telegram (Pyrogram, Kurigram) - drop-in tgcrypto replacement with AES-NI"
+version = "2.0.1"
+description = "Fast AES-256 IGE/CTR/CBC for Telegram (Pyrogram, Kurigram) - API-compatible tgcrypto replacement with AES-NI"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -47,17 +47,18 @@ Source = "https://github.com/LittleNightSong/tgcrypto-c-lectr"
 
 [tool.setuptools]
 # The distribution ships a single top-level compiled extension module named
-# ``tgcrypto`` (defined below). There are no pure-Python packages to include:
-# the ``tgcrypto/`` source directory only contains the C sources and headers.
+# ``tgcrypto_lectr`` (defined below). There are no pure-Python packages to include:
+# the ``tgcrypto_lectr/`` source directory only contains the C sources and headers.
+# The ``tgcrypto_lectr.pyi`` type stub is copied into the wheel by setup.py.
 packages = []
 ext-modules = [
     # Keep optimization flags opt-in via CFLAGS for local builds (see README).
     { name = "tgcrypto_lectr", sources = [
-        "tgcrypto/tgcrypto.c",
-        "tgcrypto/aes256.c",
-        "tgcrypto/ige256.c",
-        "tgcrypto/ctr256.c",
-        "tgcrypto/cbc256.c"
+        "tgcrypto_lectr/tgcrypto_lectr.c",
+        "tgcrypto_lectr/aes256.c",
+        "tgcrypto_lectr/ige256.c",
+        "tgcrypto_lectr/ctr256.c",
+        "tgcrypto_lectr/cbc256.c"
     ] }
 ]
 

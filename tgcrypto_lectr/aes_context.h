@@ -14,30 +14,30 @@
  * 8-byte-aligned address. Bytes carry no alignment requirement, and the
  * round-key helpers move them in with unaligned loads.
  */
-#define TGCRYPTO_AESNI_ROUND_KEY_BYTES 240
+#define TGCRYPTO_LECTR_AESNI_ROUND_KEY_BYTES 240
 
-typedef struct tgcrypto_aes_context {
+typedef struct tgcrypto_lectr_aes_context {
     uint32_t expandedKey[EXPANDED_KEY_SIZE];
-#if TGCRYPTO_AESNI
-    uint8_t roundKeyBytes[TGCRYPTO_AESNI_ROUND_KEY_BYTES];
+#if TGCRYPTO_LECTR_AESNI
+    uint8_t roundKeyBytes[TGCRYPTO_LECTR_AESNI_ROUND_KEY_BYTES];
     int use_aesni;
 #endif
-} tgcrypto_aes_context;
+} tgcrypto_lectr_aes_context;
 
-static inline void tgcrypto_aes_context_init(tgcrypto_aes_context *context,
+static inline void tgcrypto_lectr_aes_context_init(tgcrypto_lectr_aes_context *context,
                                               const uint8_t key[32],
                                               uint8_t decrypt) {
-#if TGCRYPTO_AESNI
-    context->use_aesni = tgcrypto_aesni_available();
+#if TGCRYPTO_LECTR_AESNI
+    context->use_aesni = tgcrypto_lectr_aesni_available();
 
     if (context->use_aesni) {
         __m128i roundKeys[15];
 
-        tgcrypto_aesni_expand_key(key, context->expandedKey, decrypt);
-        tgcrypto_aesni_load_round_keys(context->expandedKey, roundKeys);
-        tgcrypto_aesni_store_keys(roundKeys, context->roundKeyBytes);
-        tgcrypto_wipe(roundKeys, sizeof(roundKeys));
-        tgcrypto_wipe(context->expandedKey, sizeof(context->expandedKey));
+        tgcrypto_lectr_aesni_expand_key(key, context->expandedKey, decrypt);
+        tgcrypto_lectr_aesni_load_round_keys(context->expandedKey, roundKeys);
+        tgcrypto_lectr_aesni_store_keys(roundKeys, context->roundKeyBytes);
+        tgcrypto_lectr_wipe(roundKeys, sizeof(roundKeys));
+        tgcrypto_lectr_wipe(context->expandedKey, sizeof(context->expandedKey));
         return;
     }
 #endif
@@ -46,11 +46,11 @@ static inline void tgcrypto_aes_context_init(tgcrypto_aes_context *context,
         key, context->expandedKey);
 }
 
-static inline void tgcrypto_aes_context_wipe(tgcrypto_aes_context *context) {
-#if TGCRYPTO_AESNI
-    tgcrypto_wipe(context->roundKeyBytes, sizeof(context->roundKeyBytes));
+static inline void tgcrypto_lectr_aes_context_wipe(tgcrypto_lectr_aes_context *context) {
+#if TGCRYPTO_LECTR_AESNI
+    tgcrypto_lectr_wipe(context->roundKeyBytes, sizeof(context->roundKeyBytes));
 #endif
-    tgcrypto_wipe(context->expandedKey, sizeof(context->expandedKey));
+    tgcrypto_lectr_wipe(context->expandedKey, sizeof(context->expandedKey));
 }
 
 #endif  // AES_CONTEXT_H

@@ -1,4 +1,4 @@
-"""Thread-scaling benchmark for the tgcrypto extension.
+"""Thread-scaling benchmark for the tgcrypto_lectr extension.
 
 The extension releases the GIL for large buffers (8 KiB or more), so Python
 threads can run AES concurrently. This measures how well each mode scales with
@@ -13,17 +13,17 @@ import os
 import threading
 import time
 
-import tgcrypto
+import tgcrypto_lectr
 
 
 def make_call(mode, data, key):
     if mode == "CTR":
         # Fresh counter/state per call: no shared mutable state between threads.
-        return lambda: tgcrypto.ctr256_encrypt(data, key, bytearray(16), bytearray(1))
+        return lambda: tgcrypto_lectr.ctr256_encrypt(data, key, bytearray(16), bytearray(1))
     if mode == "IGE":
-        return lambda: tgcrypto.ige256_encrypt(data, key, bytes(32))
+        return lambda: tgcrypto_lectr.ige256_encrypt(data, key, bytes(32))
     if mode == "CBC":
-        return lambda: tgcrypto.cbc256_encrypt(data, key, bytearray(16))
+        return lambda: tgcrypto_lectr.cbc256_encrypt(data, key, bytearray(16))
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -71,7 +71,7 @@ def main():
     parser.add_argument("--repeat", type=int, default=5)
     args = parser.parse_args()
 
-    print(f"tgcrypto {tgcrypto.__version__}, {os.cpu_count()} CPUs")
+    print(f"tgcrypto_lectr {tgcrypto_lectr.__version__}, {os.cpu_count()} CPUs")
     print("mode,size,threads,throughput_mb_s,speedup")
 
     for size in args.sizes:

@@ -20,8 +20,8 @@
 
 #include "aes256.h"
 
-#ifndef TGCRYPTO_AESNI_H
-#define TGCRYPTO_AESNI_H
+#ifndef TGCRYPTO_LECTR_AESNI_H
+#define TGCRYPTO_LECTR_AESNI_H
 
 /*
  * Optional AES-NI acceleration for x86/x86-64.
@@ -30,17 +30,17 @@
  * - On non-x86 targets (e.g. arm64) nothing from this header is compiled in.
  * - CPU support is detected at runtime; without hardware support the
  *   software code paths are used.
- * - Defining TGCRYPTO_NO_AESNI (e.g. CFLAGS="-DTGCRYPTO_NO_AESNI") always
+ * - Defining TGCRYPTO_LECTR_NO_AESNI (e.g. CFLAGS="-DTGCRYPTO_LECTR_NO_AESNI") always
  *   compiles out the hardware path entirely.
  */
 
 #if (defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)) && \
-    !defined(TGCRYPTO_NO_AESNI) && \
+    !defined(TGCRYPTO_LECTR_NO_AESNI) && \
     (defined(__GNUC__) || defined(__clang__) || defined(_MSC_VER))
-#define TGCRYPTO_AESNI 1
+#define TGCRYPTO_LECTR_AESNI 1
 #endif
 
-#if TGCRYPTO_AESNI
+#if TGCRYPTO_LECTR_AESNI
 
 #include <wmmintrin.h>
 #include <tmmintrin.h>
@@ -48,9 +48,9 @@
 
 #if defined(_MSC_VER)
 #include <intrin.h>
-#define TGCRYPTO_AESNI_TARGET
+#define TGCRYPTO_LECTR_AESNI_TARGET
 #else
-#define TGCRYPTO_AESNI_TARGET __attribute__((target("aes,ssse3"), unused))
+#define TGCRYPTO_LECTR_AESNI_TARGET __attribute__((target("aes,ssse3"), unused))
 #endif
 
 /*
@@ -62,7 +62,7 @@
  * instructions expect, so no additional key preparation is needed.
  */
 
-static TGCRYPTO_AESNI_TARGET int tgcrypto_aesni_available(void) {
+static TGCRYPTO_LECTR_AESNI_TARGET int tgcrypto_lectr_aesni_available(void) {
     static int cached = -1;
 
     if (cached < 0) {
@@ -79,7 +79,7 @@ static TGCRYPTO_AESNI_TARGET int tgcrypto_aesni_available(void) {
     return cached;
 }
 
-static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_load_round_keys(const uint32_t expandedKey[60], __m128i roundKeys[15]) {
+static TGCRYPTO_LECTR_AESNI_TARGET void tgcrypto_lectr_aesni_load_round_keys(const uint32_t expandedKey[60], __m128i roundKeys[15]) {
     /*
      * The expanded key words are packed big-endian, so their in-memory byte
      * order is reversed on little-endian machines. The AES-NI round
@@ -98,7 +98,7 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_load_round_keys(const uint32_t 
         );
 }
 
-static TGCRYPTO_AESNI_TARGET __m128i tgcrypto_aesni_encrypt_block(__m128i block, const __m128i roundKeys[15]) {
+static TGCRYPTO_LECTR_AESNI_TARGET __m128i tgcrypto_lectr_aesni_encrypt_block(__m128i block, const __m128i roundKeys[15]) {
     int i;
 
     block = _mm_xor_si128(block, roundKeys[0]);
@@ -112,7 +112,7 @@ static TGCRYPTO_AESNI_TARGET __m128i tgcrypto_aesni_encrypt_block(__m128i block,
 /* Encrypt four independent blocks with rounds interleaved so AESENC latency
  * overlaps across blocks. Used by CTR where consecutive counters are
  * independent. */
-static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_encrypt_4blocks(
+static TGCRYPTO_LECTR_AESNI_TARGET void tgcrypto_lectr_aesni_encrypt_4blocks(
     __m128i c0, __m128i c1, __m128i c2, __m128i c3,
     const __m128i roundKeys[15],
     __m128i *ks0, __m128i *ks1, __m128i *ks2, __m128i *ks3) {
@@ -146,7 +146,7 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_encrypt_4blocks(
  * round keys correctly aligned for the AES instructions regardless of how the
  * caller allocated the context.
  */
-static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_load_keys(const uint8_t roundKeyBytes[240],
+static TGCRYPTO_LECTR_AESNI_TARGET void tgcrypto_lectr_aesni_load_keys(const uint8_t roundKeyBytes[240],
                                                                     __m128i roundKeys[15]) {
     int i;
 
@@ -155,7 +155,7 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_load_keys(const uint8_t roundKe
 }
 
 /* Serialize an aligned round-key array back into the context's byte storage. */
-static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_store_keys(const __m128i roundKeys[15],
+static TGCRYPTO_LECTR_AESNI_TARGET void tgcrypto_lectr_aesni_store_keys(const __m128i roundKeys[15],
                                                                     uint8_t roundKeyBytes[240]) {
     int i;
 
@@ -163,7 +163,7 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_store_keys(const __m128i roundK
         _mm_storeu_si128((__m128i *) &roundKeyBytes[16 * i], roundKeys[i]);
 }
 
-static TGCRYPTO_AESNI_TARGET __m128i tgcrypto_aesni_decrypt_block(__m128i block, const __m128i roundKeys[15]) {
+static TGCRYPTO_LECTR_AESNI_TARGET __m128i tgcrypto_lectr_aesni_decrypt_block(__m128i block, const __m128i roundKeys[15]) {
     int i;
 
     block = _mm_xor_si128(block, roundKeys[0]);
@@ -186,13 +186,13 @@ static TGCRYPTO_AESNI_TARGET __m128i tgcrypto_aesni_decrypt_block(__m128i block,
  *
  * aesenc/aesdec consume a round key as raw AES state bytes, so the words are
  * byte-swapped per 4-byte group on the way out - the exact inverse of
- * tgcrypto_aesni_load_round_keys().
+ * tgcrypto_lectr_aesni_load_round_keys().
  *
  * On a low-power Celeron N4120 the scalar schedule costs ~445 ns (encrypt) and
  * ~630 ns (decrypt) per call, i.e. roughly a third of a one-block IGE call,
  * while this version replaces it with a handful of AES instructions.
  */
-static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_expand_key(const uint8_t key[32], uint32_t expandedKey[60],
+static TGCRYPTO_LECTR_AESNI_TARGET void tgcrypto_lectr_aesni_expand_key(const uint8_t key[32], uint32_t expandedKey[60],
                                                             uint8_t decrypt) {
     const __m128i bswap_mask = _mm_set_epi8(
         12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3
@@ -204,14 +204,14 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_expand_key(const uint8_t key[32
     lo = _mm_loadu_si128((const __m128i *) key);
     hi = _mm_loadu_si128((const __m128i *) (key + 16));
 
-#define TGCRYPTO_AESNI_NEXT_LO(rcon)                   \
+#define TGCRYPTO_LECTR_AESNI_NEXT_LO(rcon)                   \
     t = _mm_aeskeygenassist_si128(hi, rcon);           \
     t = _mm_shuffle_epi32(t, 0xFF);                    \
     lo = _mm_xor_si128(lo, _mm_slli_si128(lo, 4));     \
     lo = _mm_xor_si128(lo, _mm_slli_si128(lo, 4));     \
     lo = _mm_xor_si128(lo, _mm_slli_si128(lo, 4));     \
     lo = _mm_xor_si128(lo, t)
-#define TGCRYPTO_AESNI_NEXT_HI()                       \
+#define TGCRYPTO_LECTR_AESNI_NEXT_HI()                       \
     t = _mm_aeskeygenassist_si128(lo, 0x00);           \
     t = _mm_shuffle_epi32(t, 0xAA);                    \
     hi = _mm_xor_si128(hi, _mm_slli_si128(hi, 4));     \
@@ -222,22 +222,22 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_expand_key(const uint8_t key[32
     rk[0] = lo;
     rk[1] = hi;
 
-    TGCRYPTO_AESNI_NEXT_LO(0x01); rk[2] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[3] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x02); rk[4] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[5] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x04); rk[6] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[7] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x08); rk[8] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[9] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x10); rk[10] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[11] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x20); rk[12] = lo;
-    TGCRYPTO_AESNI_NEXT_HI();     rk[13] = hi;
-    TGCRYPTO_AESNI_NEXT_LO(0x40); rk[14] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x01); rk[2] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[3] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x02); rk[4] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[5] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x04); rk[6] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[7] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x08); rk[8] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[9] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x10); rk[10] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[11] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x20); rk[12] = lo;
+    TGCRYPTO_LECTR_AESNI_NEXT_HI();     rk[13] = hi;
+    TGCRYPTO_LECTR_AESNI_NEXT_LO(0x40); rk[14] = lo;
 
-#undef TGCRYPTO_AESNI_NEXT_LO
-#undef TGCRYPTO_AESNI_NEXT_HI
+#undef TGCRYPTO_LECTR_AESNI_NEXT_LO
+#undef TGCRYPTO_LECTR_AESNI_NEXT_HI
 
     if (decrypt) {
         for (i = 1; i < 14; ++i)
@@ -253,9 +253,9 @@ static TGCRYPTO_AESNI_TARGET void tgcrypto_aesni_expand_key(const uint8_t key[32
     for (i = 0; i < 15; ++i)
         _mm_storeu_si128((__m128i *) &expandedKey[4 * i], _mm_shuffle_epi8(rk[i], bswap_mask));
 
-    tgcrypto_wipe(rk, sizeof(rk));
+    tgcrypto_lectr_wipe(rk, sizeof(rk));
 }
 
-#endif  // TGCRYPTO_AESNI
+#endif  // TGCRYPTO_LECTR_AESNI
 
-#endif  // TGCRYPTO_AESNI_H
+#endif  // TGCRYPTO_LECTR_AESNI_H

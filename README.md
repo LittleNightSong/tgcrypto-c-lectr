@@ -1,6 +1,6 @@
-# TgCrypto-C-Little-Endian-Counter
+# TgCrypto-C-lectr
 
-**TgCrypto-C-lectr** is a maintained, drop-in replacement for `tgcrypto`
+**TgCrypto-C-lectr** is a maintained, API-compatible replacement for `tgcrypto`
 ([pyrogram/tgcrypto](https://github.com/pyrogram/tgcrypto)): a fast AES-256
 cryptography library written in C as a Python extension. It implements the three
 algorithms Telegram clients need, with AES-NI hardware acceleration and reusable
@@ -12,13 +12,14 @@ streaming contexts.
 C code to use a **Little-Endian (LE) counter** for CTR mode. If you are working with a protocol implementation, specific
 client variation, or custom infrastructure that strictly requires LE counters, this fork is for you.
 >
-> **Note on API compatibility:** The Python API (function names, context classes, arguments) remains a drop-in
-> replacement, but **CTR encryption results will intentionally differ** from the original by design.
+> **Note on API compatibility:** The Python API (function names, context classes, arguments) remains compatible with
+> the original, but **CTR encryption results will intentionally differ** by design.
 
 - **Package name:** `tgcrypto-c-lectr` on [PyPI](https://pypi.org/project/tgcrypto-c-lectr/)
-- **Import name:** `tgcrypto` (unchanged, so existing code keeps working)
+- **Import name:** `tgcrypto_lectr`
 - **Use with:** [Pyrogram](https://github.com/pyrogram/pyrogram) and
-  [Kurigram](https://github.com/kurigram/kurigram)
+  [Kurigram](https://github.com/kurigram/kurigram) through the `tgcrypto_lectr`
+  import (alias it to `tgcrypto` where a client hardcodes the old name)
 - **Python (desktop):** 3.12 – 3.14
 - **Python (Android):** 3.13 – 3.14
 - **Platforms:** Windows (NT), Linux, macOS, Android
@@ -29,8 +30,9 @@ It implements the cryptographic algorithms Telegram requires:
 - **`AES-256-CTR`** - used for [CDN encrypted files](https://core.telegram.org/cdn).
 - **`AES-256-CBC`** - used for [encrypted passport credentials](https://core.telegram.org/passport).
 
-Migrating from `tgcrypto` requires no code change: the six original functions
-keep their exact names, argument order, return types and validation behaviour.
+Migrating from `tgcrypto` requires only updating the import to
+`import tgcrypto_lectr`: the six original functions keep their exact names,
+argument order, return types and validation behaviour.
 For IGE and CBC modes, the cryptographic output is bit-for-bit identical. However, due to the intentional Little-Endian
 counter modification, **CTR mode output will differ** from the original.
 
@@ -75,11 +77,11 @@ Or install it into the active virtual environment, pip-style:
 $ uv pip install tgcrypto-c-lectr
 ```
 
-The distribution is named `tgcrypto-c-lectr`; existing code continues to use the
-`tgcrypto` import, so no source changes are needed:
+The distribution is named `tgcrypto-c-lectr`; it is imported as
+`tgcrypto_lectr`:
 
 ``` python
-import tgcrypto
+import tgcrypto_lectr
 ```
 
 To install directly from source:
@@ -108,11 +110,11 @@ concurrently and throughput scales with cores. Measure that with:
 $ python benchmarks/bench_threads.py
 ```
 
-To build without the hardware acceleration path, define `TGCRYPTO_NO_AESNI`.
+To build without the hardware acceleration path, define `TGCRYPTO_LECTR_NO_AESNI`.
 Note that setting `CFLAGS` replaces the compiler's default flags, so keep `-O2`:
 
 ``` bash
-$ CFLAGS="-DTGCRYPTO_NO_AESNI -O2" pip3 install git+https://github.com/LittleNightSong/tgcrypto-c-lectr
+$ CFLAGS="-DTGCRYPTO_LECTR_NO_AESNI -O2" pip3 install git+https://github.com/LittleNightSong/tgcrypto-c-lectr
 ```
 
 Passing heavier flags through `CFLAGS` is possible, but measurements on the
@@ -208,11 +210,11 @@ test machine because memory bandwidth becomes the limit.
 |--------------------------------|----------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | Status                         | Unmaintained                                                         | Actively maintained                                                                                     |
 | Python support                 | 3.7 – 3.11                                                           | **Desktop: 3.12 – 3.14; Android: 3.13 – 3.14**                                                          |
-| Packaging                      | `setup.py`                                                           | `pyproject.toml` (PEP 621)                                                                              |
+| Packaging                      | `setup.py`                                                           | `pyproject.toml` (PEP 621) plus a small `setup.py` build hook                                           |
 | AES acceleration               | Portable software implementation only                                | **AES-NI hardware acceleration** (runtime-detected) with software fallback                              |
 | Speed without AES-NI / non-x86 | Baseline                                                             | Identical (same software code path, bit-for-bit)                                                        |
 | Output compatibility           | —                                                                    | IGE/CBC outputs are identical. **CTR mode is intentionally different (Little-Endian counter).**         |
-| API                            | Six functions                                                        | **Unchanged** — drop-in compatible with Pyrogram and Kurigram                                           |
+| API                            | Six functions                                                        | **Unchanged function/class API**; imported as `tgcrypto_lectr`                                          |
 | Extras                         | —                                                                    | Reusable streaming contexts, type stubs                                                                 |
 | CI                             | —                                                                    | Test matrix 3.12–3.14 (desktop), 3.13–3.14 (Android); wheels for Windows (NT), Linux, macOS and Android |
 | License                        | LGPLv3+                                                              | LGPLv3+                                                                                                 |
@@ -230,7 +232,7 @@ best of 7, alternating runs):
 The speedup varies by mode because the two implementations have different
 per-block costs. Encryption and decryption are equally affected.
 
-When built with `TGCRYPTO_NO_AESNI`, this fork matches the original almost
+When built with `TGCRYPTO_LECTR_NO_AESNI`, this fork matches the original almost
 exactly, confirming that the gain comes from the hardware path and not from
 changes to the algorithms:
 
@@ -310,7 +312,7 @@ input chunks must be non-empty and aligned to the 16-byte AES block size. Set
 ``` python
 import os
 
-import tgcrypto
+import tgcrypto_lectr
 
 data = os.urandom(10 * 1024 * 1024 + 7)  # 10 MB of random data + 7 bytes to show padding
 key = os.urandom(32)  # Random Key
@@ -319,8 +321,8 @@ iv = os.urandom(32)  # Random IV
 # Pad with zeroes: -7 % 16 = 9
 data += bytes(-len(data) % 16)
 
-ige_encrypted = tgcrypto.ige256_encrypt(data, key, iv)
-ige_decrypted = tgcrypto.ige256_decrypt(ige_encrypted, key, iv)
+ige_encrypted = tgcrypto_lectr.ige256_encrypt(data, key, iv)
+ige_decrypted = tgcrypto_lectr.ige256_decrypt(ige_encrypted, key, iv)
 
 print(data == ige_decrypted)  # True
 ```
@@ -334,7 +336,7 @@ state (`iv`, `state`) moving as documented above.
 ``` python
 import os
 
-import tgcrypto
+import tgcrypto_lectr
 
 data = os.urandom(10 * 1024 * 1024)  # 10 MB of random data
 
@@ -343,8 +345,8 @@ key = os.urandom(32)  # Random Key
 enc_iv = bytearray(os.urandom(16))  # Random IV
 dec_iv = enc_iv.copy()  # Keep a copy for decryption
 
-ctr_encrypted = tgcrypto.ctr256_encrypt(data, key, enc_iv, bytearray(1))
-ctr_decrypted = tgcrypto.ctr256_decrypt(ctr_encrypted, key, dec_iv, bytearray(1))
+ctr_encrypted = tgcrypto_lectr.ctr256_encrypt(data, key, enc_iv, bytearray(1))
+ctr_decrypted = tgcrypto_lectr.ctr256_decrypt(ctr_encrypted, key, dec_iv, bytearray(1))
 
 print(data == ctr_decrypted)  # True
 ```
@@ -355,11 +357,11 @@ For the lowest per-chunk overhead, use a reusable context:
 
 ``` python
 import os
-import tgcrypto
+import tgcrypto_lectr
 
 key = os.urandom(32)
 chunks = [os.urandom(1024), os.urandom(1024)]
-context = tgcrypto.CTRContext(key, os.urandom(16))
+context = tgcrypto_lectr.CTRContext(key, os.urandom(16))
 encrypted_chunks = [context.update(chunk) for chunk in chunks]
 ```
 
@@ -367,7 +369,7 @@ encrypted_chunks = [context.update(chunk) for chunk in chunks]
 import os
 from io import BytesIO
 
-import tgcrypto
+import tgcrypto_lectr
 
 data = BytesIO(os.urandom(10 * 1024 * 1024))  # 10 MB of random data
 
@@ -389,7 +391,7 @@ while True:
         break
 
     # Write 1K encrypted bytes into the encrypted data buffer
-    encrypted_data.write(tgcrypto.ctr256_encrypt(chunk, key, enc_iv, enc_state))
+    encrypted_data.write(tgcrypto_lectr.ctr256_encrypt(chunk, key, enc_iv, enc_state))
 
 # Reset position. We need to read it now
 encrypted_data.seek(0)
@@ -401,7 +403,7 @@ while True:
         break
 
     # Write 1K decrypted bytes into the decrypted data buffer
-    decrypted_data.write(tgcrypto.ctr256_decrypt(chunk, key, dec_iv, dec_state))
+    decrypted_data.write(tgcrypto_lectr.ctr256_decrypt(chunk, key, dec_iv, dec_state))
 
 print(data.getvalue() == decrypted_data.getvalue())  # True
 ```
@@ -413,7 +415,7 @@ print(data.getvalue() == decrypted_data.getvalue())  # True
 ``` python
 import os
 
-import tgcrypto
+import tgcrypto_lectr
 
 data = os.urandom(10 * 1024 * 1024 + 7)  # 10 MB of random data + 7 bytes to show padding
 key = os.urandom(32)  # Random Key
@@ -424,15 +426,15 @@ dec_iv = enc_iv.copy()  # Keep a copy for decryption
 # Pad with zeroes: -7 % 16 = 9
 data += bytes(-len(data) % 16)
 
-cbc_encrypted = tgcrypto.cbc256_encrypt(data, key, enc_iv)
-cbc_decrypted = tgcrypto.cbc256_decrypt(cbc_encrypted, key, dec_iv)
+cbc_encrypted = tgcrypto_lectr.cbc256_encrypt(data, key, enc_iv)
+cbc_decrypted = tgcrypto_lectr.cbc256_decrypt(cbc_encrypted, key, dec_iv)
 
 print(data == cbc_decrypted)  # True
 ```
 
 ## MTProto 2.0 boundary
 
-`tgcrypto` implements only the raw AES primitives MTProto 2.0 needs (`AES-256-IGE` for cloud chats, `AES-256-CTR` for
+`tgcrypto_lectr` implements only the raw AES primitives MTProto 2.0 needs (`AES-256-IGE` for cloud chats, `AES-256-CTR` for
 CDN files, `AES-256-CBC`
 for Passport). The surrounding protocol — `msg_key` derivation (`SHA256(authKey[88+x:88+x+32] || plaintext)[8:24]`,
 `x=0`/`x=8`), KDF into
@@ -445,19 +447,22 @@ not here. `ige256_decrypt` does not verify `msg_key`; callers must.
 ### What is the difference between `tgcrypto-c-lectr`, `tgcrypto` and `TgCryptoRust`?
 
 Both `tgcrypto` and `TgCryptoRust` expose the same six functions under the `tgcrypto` import,
-while `tgcrypto-c-lectr` is under the 'tgcrypto_lectr' import. So it's fine to install `tgcrypto-c-lectr` with one of
+while `tgcrypto-c-lectr` is under the `tgcrypto_lectr` import. So it's fine to install `tgcrypto-c-lectr` with one of
 the other two in your project.
 `tgcrypto` (the original) is unmaintained and software-only. `tgcrypto-c-lectr` is
 this project: the same C implementation plus AES-NI acceleration, reusable
 streaming contexts, and current Python and platform support. It also changes the CTR counter to Little-Endian.
 `TgCryptoRust` is an independent Rust reimplementation.
 
-### Is it a drop-in replacement? Do I need to change my code?
+### Is it API-compatible? Do I need to change my code?
 
-No code changes. The six original functions keep their names, argument order,
-return types and validation behaviour. For IGE and CBC modes, they produce bit-for-bit identical ciphertext. The CTR
-mode uses a Little-Endian counter (unlike the original Big-Endian implementation), so its output intentionally differs.
-Existing `import tgcrypto` statements keep working.
+The function and class API is unchanged: the six original functions keep their
+names, argument order, return types and validation behaviour. The import name
+changes, so replace `import tgcrypto` with `import tgcrypto_lectr` (or use
+`import tgcrypto_lectr as tgcrypto` if you prefer to keep the old name in your
+code). For IGE and CBC modes, the output is bit-for-bit identical. The CTR mode
+uses a Little-Endian counter (unlike the original Big-Endian implementation), so
+its output intentionally differs.
 
 ### Which Python versions are supported?
 
@@ -487,7 +492,7 @@ Use a reusable context, which expands the key once and keeps the chaining state
 between calls:
 
 ``` python
-context = tgcrypto.CTRContext(key, iv)
+context = tgcrypto_lectr.CTRContext(key, iv)
 out = context.update(chunk)
 ```
 
@@ -519,7 +524,7 @@ Open an issue at
   Do not treat it as a certified cryptographic module.
 - AES-NI is detected at runtime and preferred. It uses constant-time AES
   instructions.
-- The portable fallback (non-x86, or built with `TGCRYPTO_NO_AESNI`) is a
+- The portable fallback (non-x86, or built with `TGCRYPTO_LECTR_NO_AESNI`) is a
   table-based implementation and is not hardened against cache-timing side
   channels.
 - `ige256_decrypt` does not verify the MTProto `msg_key`. Callers must, as

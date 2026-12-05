@@ -18,16 +18,16 @@
  * along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef CTR256_H
-#define CTR256_H
+#ifndef IGE256_H
+#define IGE256_H
 
-typedef struct tgcrypto_aes_context tgcrypto_aes_context;
+typedef struct tgcrypto_lectr_aes_context tgcrypto_lectr_aes_context;
 
-void ctr256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
-                const tgcrypto_aes_context *context, uint8_t iv[16],
-                uint8_t *state);
+void ige256_ctx(const uint8_t in[], uint8_t out[], uint32_t length,
+                const tgcrypto_lectr_aes_context *context, uint8_t iv[32],
+                uint8_t encrypt);
 
-void ctr256(const uint8_t in[], uint8_t out[], uint32_t length, const uint8_t key[32], uint8_t iv[16],
-            uint8_t *state);
+void ige256(const uint8_t in[], uint8_t out[], uint32_t length, const uint8_t key[32], const uint8_t iv[32],
+            uint8_t encrypt);
 
-#endif  // CTR256_H
+#endif  // IGE256_H

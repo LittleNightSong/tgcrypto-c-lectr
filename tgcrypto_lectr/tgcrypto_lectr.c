@@ -30,16 +30,16 @@
 #include "ctr256.h"
 #include "cbc256.h"
 
-#define TGCRYPTO_VERSION "2.0.0"
+#define TGCRYPTO_LECTR_VERSION "2.0.0"
 
-#define DESCRIPTION "Fast and Portable Cryptography Extension Library for Pyrogram\n" \
-    "TgCrypto is part of Pyrogram, a Telegram MTProto library for Python\n" \
-    "You can learn more about Pyrogram here: https://pyrogram.org\n"
+#define DESCRIPTION "Fast AES-256 IGE/CTR/CBC extension for Telegram clients\n" \
+    "TgCrypto-C-lectr is a maintained fork of TgCrypto for Python\n" \
+    "Project: https://github.com/LittleNightSong/tgcrypto-c-lectr\n"
 
 /* Releasing the GIL costs tens of nanoseconds. For small buffers the AES work
  * is shorter than that, so only release for large payloads where other Python
  * threads benefit from running concurrently. */
-#define TGCRYPTO_GIL_THRESHOLD 8192
+#define TGCRYPTO_LECTR_GIL_THRESHOLD 8192
 
 static void release3(Py_buffer *a, Py_buffer *b, Py_buffer *c) {
     PyBuffer_Release(a);
@@ -138,7 +138,7 @@ static PyObject *ige(PyObject *const *args, Py_ssize_t nargs, uint8_t encrypt) {
         return NULL;
     }
 
-    if (n >= TGCRYPTO_GIL_THRESHOLD) {
+    if (n >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             ige256(data.buf, (uint8_t *) PyBytes_AS_STRING(out), (uint32_t) n, key.buf, iv.buf, encrypt);
         Py_END_ALLOW_THREADS
@@ -240,7 +240,7 @@ static PyObject *ctr(PyObject *const *args, Py_ssize_t nargs) {
         return NULL;
     }
 
-    if (n >= TGCRYPTO_GIL_THRESHOLD) {
+    if (n >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             ctr256(data.buf, (uint8_t *) PyBytes_AS_STRING(out), (uint32_t) n, key.buf, iv.buf, state.buf);
         Py_END_ALLOW_THREADS
@@ -330,7 +330,7 @@ static PyObject *cbc(PyObject *const *args, Py_ssize_t nargs, uint8_t encrypt) {
         return NULL;
     }
 
-    if (n >= TGCRYPTO_GIL_THRESHOLD) {
+    if (n >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             cbc256(data.buf, (uint8_t *) PyBytes_AS_STRING(out), (uint32_t) n, key.buf, iv.buf, encrypt);
         Py_END_ALLOW_THREADS
@@ -353,7 +353,7 @@ static PyObject *cbc256_decrypt(PyObject *self, PyObject *const *args, Py_ssize_
 
 typedef struct {
     PyObject_HEAD
-    tgcrypto_aes_context aes;
+    tgcrypto_lectr_aes_context aes;
     uint8_t iv[16];
     uint8_t state;
 } CTRContextObject;
@@ -388,7 +388,7 @@ static int ctr_context_init(CTRContextObject *self, PyObject *args, PyObject *kw
         return -1;
     }
 
-    tgcrypto_aes_context_init(&self->aes, key.buf, 0);
+    tgcrypto_lectr_aes_context_init(&self->aes, key.buf, 0);
     memcpy(self->iv, iv.buf, sizeof(self->iv));
     self->state = (uint8_t) state;
 
@@ -398,8 +398,8 @@ static int ctr_context_init(CTRContextObject *self, PyObject *args, PyObject *kw
 }
 
 static void ctr_context_dealloc(CTRContextObject *self) {
-    tgcrypto_aes_context_wipe(&self->aes);
-    tgcrypto_wipe(self->iv, sizeof(self->iv));
+    tgcrypto_lectr_aes_context_wipe(&self->aes);
+    tgcrypto_lectr_wipe(self->iv, sizeof(self->iv));
     Py_TYPE(self)->tp_free((PyObject *) self);
 }
 
@@ -432,7 +432,7 @@ static PyObject *ctr_context_update(CTRContextObject *self, PyObject *const *arg
         return NULL;
     }
 
-    if (data.len >= TGCRYPTO_GIL_THRESHOLD) {
+    if (data.len >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             ctr256_ctx(data.buf, (uint8_t *) PyBytes_AS_STRING(out),
                        (uint32_t) data.len, &self->aes, self->iv, &self->state);
@@ -454,7 +454,7 @@ static PyMethodDef ctr_context_methods[] = {
 
 static PyTypeObject CTRContextType = {
     PyVarObject_HEAD_INIT(NULL, 0)
-    .tp_name = "tgcrypto.CTRContext",
+    .tp_name = "tgcrypto_lectr.CTRContext",
     .tp_doc = "Reusable AES-256-CTR context.",
     .tp_basicsize = sizeof(CTRContextObject),
     .tp_flags = Py_TPFLAGS_DEFAULT,
@@ -466,7 +466,7 @@ static PyTypeObject CTRContextType = {
 
 typedef struct {
     PyObject_HEAD
-    tgcrypto_aes_context aes;
+    tgcrypto_lectr_aes_context aes;
     uint8_t iv[32];
     uint8_t decrypt;
 } IGEContextObject;
@@ -488,7 +488,7 @@ static int ige_context_init(IGEContextObject *self, PyObject *args, PyObject *kw
         return -1;
     }
 
-    tgcrypto_aes_context_init(&self->aes, key.buf, (uint8_t) decrypt);
+    tgcrypto_lectr_aes_context_init(&self->aes, key.buf, (uint8_t) decrypt);
     memcpy(self->iv, iv.buf, sizeof(self->iv));
     self->decrypt = (uint8_t) decrypt;
 
@@ -498,8 +498,8 @@ static int ige_context_init(IGEContextObject *self, PyObject *args, PyObject *kw
 }
 
 static void ige_context_dealloc(IGEContextObject *self) {
-    tgcrypto_aes_context_wipe(&self->aes);
-    tgcrypto_wipe(self->iv, sizeof(self->iv));
+    tgcrypto_lectr_aes_context_wipe(&self->aes);
+    tgcrypto_lectr_wipe(self->iv, sizeof(self->iv));
     Py_TYPE(self)->tp_free((PyObject *) self);
 }
 
@@ -533,7 +533,7 @@ static PyObject *ige_context_update(IGEContextObject *self, PyObject *const *arg
         return NULL;
     }
 
-    if (data.len >= TGCRYPTO_GIL_THRESHOLD) {
+    if (data.len >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             ige256_ctx(data.buf, (uint8_t *) PyBytes_AS_STRING(out),
                        (uint32_t) data.len, &self->aes, self->iv,
@@ -557,7 +557,7 @@ static PyMethodDef ige_context_methods[] = {
 
 static PyTypeObject IGEContextType = {
     PyVarObject_HEAD_INIT(NULL, 0)
-    .tp_name = "tgcrypto.IGEContext",
+    .tp_name = "tgcrypto_lectr.IGEContext",
     .tp_doc = "Reusable AES-256-IGE context.",
     .tp_basicsize = sizeof(IGEContextObject),
     .tp_flags = Py_TPFLAGS_DEFAULT,
@@ -569,7 +569,7 @@ static PyTypeObject IGEContextType = {
 
 typedef struct {
     PyObject_HEAD
-    tgcrypto_aes_context aes;
+    tgcrypto_lectr_aes_context aes;
     uint8_t iv[16];
     uint8_t decrypt;
 } CBCContextObject;
@@ -591,7 +591,7 @@ static int cbc_context_init(CBCContextObject *self, PyObject *args, PyObject *kw
         return -1;
     }
 
-    tgcrypto_aes_context_init(&self->aes, key.buf, (uint8_t) decrypt);
+    tgcrypto_lectr_aes_context_init(&self->aes, key.buf, (uint8_t) decrypt);
     memcpy(self->iv, iv.buf, sizeof(self->iv));
     self->decrypt = (uint8_t) decrypt;
 
@@ -601,8 +601,8 @@ static int cbc_context_init(CBCContextObject *self, PyObject *args, PyObject *kw
 }
 
 static void cbc_context_dealloc(CBCContextObject *self) {
-    tgcrypto_aes_context_wipe(&self->aes);
-    tgcrypto_wipe(self->iv, sizeof(self->iv));
+    tgcrypto_lectr_aes_context_wipe(&self->aes);
+    tgcrypto_lectr_wipe(self->iv, sizeof(self->iv));
     Py_TYPE(self)->tp_free((PyObject *) self);
 }
 
@@ -636,7 +636,7 @@ static PyObject *cbc_context_update(CBCContextObject *self, PyObject *const *arg
         return NULL;
     }
 
-    if (data.len >= TGCRYPTO_GIL_THRESHOLD) {
+    if (data.len >= TGCRYPTO_LECTR_GIL_THRESHOLD) {
         Py_BEGIN_ALLOW_THREADS
             cbc256_ctx(data.buf, (uint8_t *) PyBytes_AS_STRING(out),
                        (uint32_t) data.len, &self->aes, self->iv,
@@ -660,7 +660,7 @@ static PyMethodDef cbc_context_methods[] = {
 
 static PyTypeObject CBCContextType = {
     PyVarObject_HEAD_INIT(NULL, 0)
-    .tp_name = "tgcrypto.CBCContext",
+    .tp_name = "tgcrypto_lectr.CBCContext",
     .tp_doc = "Reusable AES-256-CBC context.",
     .tp_basicsize = sizeof(CBCContextObject),
     .tp_flags = Py_TPFLAGS_DEFAULT,
@@ -732,7 +732,7 @@ static PyMethodDef methods[] = {
 
 static struct PyModuleDef module = {
     PyModuleDef_HEAD_INIT,
-    "TgCrypto",
+    "tgcrypto_lectr",
     DESCRIPTION,
     -1,
     methods
@@ -744,7 +744,7 @@ PyMODINIT_FUNC PyInit_tgcrypto_lectr(void) {
     if (m == NULL)
         return NULL;
 
-    if (PyModule_AddStringConstant(m, "__version__", TGCRYPTO_VERSION) < 0) {
+    if (PyModule_AddStringConstant(m, "__version__", TGCRYPTO_LECTR_VERSION) < 0) {
         Py_DECREF(m);
         return NULL;
     }
